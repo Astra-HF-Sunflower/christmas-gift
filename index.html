@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#151b1c" />
+    <meta name="description" content="给小云姐姐的 3D 圣诞礼物：我们的第一个圣诞节。" />
+    <title>给小云姐姐的圣诞礼物 · 2026</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="可交互的 3D 圣诞礼物场景"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand"><span class="brand-star">✦</span><span>FOR YUN · 2026</span></div>
+      <button id="soundToggle" class="icon-button" type="button" aria-label="关闭声音" title="声音">
+        <span class="sound-on" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </span>
+        <span class="sound-off" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>
+        </span>
+      </button>
+    </header>
+
+    <section id="intro" class="intro-screen">
+      <div class="intro-inner">
+        <p class="intro-kicker">A LITTLE CHRISTMAS KEEPSAKE</p>
+        <h1>有一份礼物，<br /><em>正在等你。</em></h1>
+        <p class="intro-dedication">给小云姐姐 <span>·</span> 2026.12.25</p>
+        <button id="startButton" class="primary-button" type="button">
+          <span>轻触，开启这个冬夜</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+        </button>
+        <p class="intro-note">建议戴上耳机 · 也可以安静地看</p>
+      </div>
+      <div class="intro-footer"><span>一间小屋</span><i></i><span>一份心意</span><i></i><span>第一个圣诞节</span></div>
+    </section>
+
+    <div id="loading" class="loading-screen">
+      <div class="loading-mark">✦</div>
+      <p>正在点亮这个冬夜</p>
+      <div class="loading-line"><span></span></div>
+    </div>
+
+    <section id="chapter" class="chapter-caption" aria-live="polite">
+      <p id="chapterNumber" class="chapter-number">CHAPTER 01</p>
+      <h2 id="chapterTitle">有人敲门…</h2>
+      <p id="chapterText">门外，是谁呢？</p>
+    </section>
+
+    <div id="knockBubble" class="knock-bubble" aria-hidden="true"><span>咚</span><span>咚</span></div>
+    <div id="actionPrompt" class="action-prompt"><span class="prompt-ring"></span><span id="promptText">轻触门，看看门外</span></div>
+    <div id="toast" class="toast" role="status"></div>
+    <div id="biteCounter" class="bite-counter">已经咬下 <strong>0</strong> 口</div>
+
+    <section id="finalUI" class="final-ui" aria-label="纪念章说明">
+      <div class="final-copy">
+        <p class="final-kicker">THE FIRST CHRISTMAS</p>
+        <h2>我们的第一个圣诞节</h2>
+        <p class="final-signature">From：Astra</p>
+      </div>
+      <div class="final-actions">
+        <button id="acceptButton" class="secondary-button" type="button">收下</button>
+        <button id="focusButton" class="secondary-button" type="button">聚焦细节</button>
+        <button id="flipButton" class="secondary-button" type="button">看看背面</button>
+        <button id="replayButton" class="text-button" type="button">重新经历一次</button>
+      </div>
+      <p class="drag-hint">拖拽纪念章，可以自由翻面检查</p>
+    </section>
+
+    <div id="webglError" class="webgl-error">
+      <h2>这个冬夜需要 WebGL</h2>
+      <p>请使用支持 WebGL 的现代浏览器，并开启硬件加速后再试一次。</p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
