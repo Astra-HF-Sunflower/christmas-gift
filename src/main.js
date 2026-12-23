@@ -2287,7 +2287,7 @@ function unpack() {
   scene.attach(bigBox);
   const p0 = bigBox.position.clone(), q0 = bigBox.quaternion.clone(), b0 = innerBoxGroup.position.clone();
   const p1 = new THREE.Vector3(0, TABLE_TOP, 0.9), b1 = new THREE.Vector3(0.64, TABLE_TOP, 1.1);
-  const items = makeItems(THREE, { envelope, stampURL: '/stamp.webp' });
+  const items = makeItems(THREE, { envelope, stampURL: './stamp.webp' });
   items.forEach(({ mesh }, i) => {
     mesh.position.set((i % 3 - 1) * 0.137, 0.235 + i * 0.001, i < 3 ? -0.075 : 0.08);
     mesh.rotation.x = -Math.PI / 2;
