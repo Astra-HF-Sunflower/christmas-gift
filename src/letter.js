@@ -58,7 +58,7 @@ export function startLetter({ sound, done }) {
   };
 
   function write() {
-    show('盒子里还有礼物。给圣诞老人写封信吧', `<div class="paper"><h2>Dear Santa,</h2><p>亲爱的圣诞老人：<br>我住得有点远，但这一年有认真生活。</p><p>这个圣诞节，我想要……</p><textarea></textarea><p>新的一年，我希望……</p><textarea></textarea><p>还有一些心里话：</p><textarea></textarea><p style="text-align:right">盼回信的人</p></div>`);
+    show('盒子里还有礼物。给圣诞老人写封信吧<br><small>悄悄写吧，只有你能看到<br>不会保存，也不会发送</small>', `<div class="paper"><h2>Dear Santa,</h2><p>亲爱的圣诞老人：<br>我住得有点远，但这一年有认真生活。</p><p>这个圣诞节，我想要……</p><textarea></textarea><p>新的一年，我希望……</p><textarea></textarea><p>还有一些心里话：</p><textarea></textarea><p style="text-align:right">盼回信的人</p></div>`);
     next('写好了，折起来', () => { $('.paper').classList.add('fold'); sound('paper'); setTimeout(() => { desk.remove(); style.remove(); done(); }, 950); });
   }
   write();

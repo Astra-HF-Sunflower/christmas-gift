@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { startLetter, envelope } from './letter.js';
 import { makeItems } from './items.js';
+import { startCredits, primeCredits } from './credits.js';
 
 const canvas = document.getElementById('scene');
 const intro = document.getElementById('intro');
@@ -2282,12 +2283,25 @@ function acceptMedal() {
   unpack();
 }
 
+// 六件礼物提前做好、提前编译，收下徽章时就不用临时赶工
+let readyItems = null;
+function prepareItems() {
+  readyItems = makeItems(THREE, { envelope, stampURL: './stamp.webp' });
+  const warm = new THREE.Group();
+  readyItems.forEach(({ mesh }) => warm.add(mesh));
+  scene.add(warm);
+  renderer.compile(scene, camera);
+  warm.traverse((o) => { if (o.material?.map?.image?.width) renderer.initTexture(o.material.map); });
+  scene.remove(warm);
+}
+
 function unpack() {
   const bigBox = selectedGift.userData.bodyGroup;
   scene.attach(bigBox);
   const p0 = bigBox.position.clone(), q0 = bigBox.quaternion.clone(), b0 = innerBoxGroup.position.clone();
   const p1 = new THREE.Vector3(0, TABLE_TOP, 0.9), b1 = new THREE.Vector3(0.64, TABLE_TOP, 1.1);
-  const items = makeItems(THREE, { envelope, stampURL: './stamp.webp' });
+  if (!readyItems) prepareItems();
+  const items = readyItems;
   items.forEach(({ mesh }, i) => {
     mesh.position.set((i % 3 - 1) * 0.137, 0.235 + i * 0.001, i < 3 ? -0.075 : 0.08);
     mesh.rotation.x = -Math.PI / 2;
@@ -2441,7 +2455,16 @@ function sealTable(items) {
     });
   };
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -top);
-  const pointAt = (ev) => { setRayFromEvent(ev); return raycaster.ray.intersectPlane(plane, new THREE.Vector3()); };
+  // lift：手指操作时，把落点抬到指尖上方，免得被挡住
+  const pointAt = (ev, lift = 0) => {
+    setRayFromEvent({ clientX: ev.clientX, clientY: ev.clientY - (ev.pointerType === 'mouse' ? 0 : lift) });
+    return raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+  };
+  const aim = new THREE.Mesh(new THREE.RingGeometry(0.017, 0.023, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc, transparent: true, opacity: 0.85, depthTest: false }));
+  aim.rotation.x = -Math.PI / 2;
+  aim.renderOrder = 10;
+  aim.visible = false;
+  scene.add(aim);
   const drip = () => {
     if (mode !== 'wax' || !pointer || drops.length >= 130) return;
     const p = pointer.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.025, 0, (Math.random() - 0.5) * 0.025));
@@ -2508,8 +2531,10 @@ function sealTable(items) {
   };
 
   const move = (ev) => {
-    pointer = pointAt(ev);
+    pointer = pointAt(ev, mode === 'wax' ? 90 : 0);
     if (!down || !pointer) return;
+    aim.visible = mode === 'wax';
+    aim.position.copy(pointer);
     if (erase && Math.hypot(ev.clientX - erase.x, ev.clientY - erase.y) > 10) erase = null;
     if (mode === 'wax') wax.position.set(pointer.x - 0.075, top + 0.14, pointer.z);
     if (mode === 'stamp') seal.position.set(pointer.x, Y + 0.14, pointer.z);
@@ -2520,7 +2545,8 @@ function sealTable(items) {
     down = true; el.setPointerCapture(ev.pointerId); move(ev);
     if (mode === 'wax' && pointer) {
       clearTimeout(hold); clearInterval(timer);
-      erase = under(pointer).length ? { x: ev.clientX, y: ev.clientY } : null;
+      const touched = pointAt(ev);
+      erase = touched && under(touched).length ? { x: ev.clientX, y: ev.clientY, p: touched } : null;
       // 稍等一下再滴：轻点是擦掉，按住才是滴蜡
       hold = setTimeout(() => { erase = null; drip(); timer = setInterval(drip, 450); }, 280);
     }
@@ -2529,9 +2555,9 @@ function sealTable(items) {
   el.onpointermove = move;
   el.onpointercancel = el.onpointerup = () => {
     if (!down) return;
-    down = false; clearTimeout(hold); clearInterval(timer);
+    down = false; aim.visible = false; clearTimeout(hold); clearInterval(timer);
     if (mode === 'wax' && erase && pointer) {
-      under(pointer).forEach((d) => { scene.remove(d); drops.splice(drops.indexOf(d), 1); });
+      under(erase.p).forEach((d) => { scene.remove(d); drops.splice(drops.indexOf(d), 1); });
       erase = null; playSoftPop(); check();
     }
     if (mode === 'stamp') ask('确认盖章', press);
@@ -2589,32 +2615,33 @@ function farewell() {
   after(7.8, showEnding);
 }
 
-function showEnding() {
-  playChime(true);
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;background:#0b1024cc;color:#f6ecd8;font:23px/1.9 "Ma Shan Zheng","Kaiti SC",KaiTi,serif';
-  ['你的愿望，已经寄往圣诞老人那里啦。', '风雪会替你带路，星星会替你照亮。', '徽章和纽扣留下来，陪着你。', '愿姐姐许下的每一个愿望，都能成真。', '圣诞快乐，新年快乐。', 'From：Astra'].forEach((text, i) => {
-    const line = document.createElement('div');
-    line.textContent = text;
-    line.style.cssText = 'opacity:0;transition:opacity 1.6s';
-    el.append(line);
-    setTimeout(() => { line.style.opacity = 1; }, 400 + i * 1700);
+function showEnding(dev = false) {
+  if (masterGain) masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
+  startCredits({
+    lines: ['你的愿望，已经寄往圣诞老人那里啦。', '风雪会替你带路，星星会替你照亮。', '徽章和纽扣留下来，陪着你。', '愿姐姐许下的每一个愿望，都能成真。', '圣诞快乐，新年快乐。', 'From：Astra'],
+    keep: showKeepsake,
+    replay: () => window.location.reload(),
+    muted: !soundOn,
+    dev,
   });
-  const row = document.createElement('div');
-  row.style.cssText = 'display:none;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:18px';
-  const add = (text, fn) => {
-    const b = document.createElement('button');
-    b.textContent = text;
-    b.style.cssText = 'font:inherit;font-size:20px;padding:6px 26px;border-radius:99px;border:1px solid #d9bd7e;background:#8f2f37;color:#fff3dc';
-    b.onclick = fn;
-    row.append(b);
-    return b;
+}
+
+// 预览用：网址后加 ?credits 直接看片尾
+function devCredits() {
+  if (!window.__CREDITS && !/credits/.test(location.search + location.hash)) return;
+  const b = document.createElement('button');
+  b.textContent = '▶ 直接看片尾';
+  b.style.cssText = 'position:fixed;inset:0;z-index:80;border:0;background:#0b1024;color:#f6ecd8;font-size:24px';
+  b.onclick = () => {
+    b.remove();
+    primeCredits();
+    document.querySelector('#intro').style.display = 'none';
+    // 预览时没走剧情，给纪念照备好默认的道具
+    const [, env, stamp, , , button] = readyItems.map((item) => item.mesh);
+    keepsake = { env, stamp, button };
+    showEnding(true);
   };
-  add('重温这一夜', () => window.location.reload());
-  add('珍藏此刻', showKeepsake);
-  el.append(row);
-  setTimeout(() => { row.style.display = 'flex'; }, 400 + el.childElementCount * 1700);
-  document.body.append(el);
+  document.body.append(b);
 }
 
 function takePhoto() {
@@ -2792,6 +2819,7 @@ async function init() {
   canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  startButton.addEventListener('click', primeCredits);
   startButton.addEventListener('click', startExperience);
   soundToggle.addEventListener('click', () => {
     soundOn = !soundOn;
@@ -2831,9 +2859,11 @@ async function init() {
     window.location.reload();
   });
 
+  prepareItems();
   renderer.render(scene, camera);
   loading.classList.add('done');
   animate();
+  devCredits();
 }
 
 init().catch((err) => {

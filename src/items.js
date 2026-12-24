@@ -47,7 +47,7 @@ export function makeItems(THREE, art) {
   add(wax, new THREE.CylinderGeometry(0.0282, 0.0282, 0.016, 48), gold, 0, -0.025);
   add(wax, new THREE.CylinderGeometry(0.0025, 0.0025, 0.03, 8), cream, 0, 0.115);
 
-  const ice = std({ color: 0xf0faff, emissive: 0x4d8fd0, emissiveIntensity: 0.55, roughness: 0.04, transmission: 0.8, thickness: 0.06, ior: 1.31, clearcoat: 1, envMapIntensity: 3.5, flatShading: true });
+  const ice = std({ color: 0xf0faff, emissive: 0x4d8fd0, emissiveIntensity: 0.55, roughness: 0.04, transparent: true, opacity: 0.72, clearcoat: 1, envMapIntensity: 3.5, flatShading: true });
   const frost = std({ color: 0xffffff, roughness: 0.35, emissive: 0xc4e6ff });
   const silver = std({ color: 0xdfe6ee, metalness: 0.95, roughness: 0.18 });
   const flake = (g, r, y, flat) => {
@@ -62,9 +62,6 @@ export function makeItems(THREE, art) {
   const facet = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 8);
   add(seal, facet([[0, 0.135], [0.034, 0.115], [0.048, 0.082], [0.032, 0.05], [0.015, 0.035], [0.019, -0.005], [0.014, -0.04], [0, -0.04]]), ice);
   flake(seal, 0.028, 0.085);
-  const glow = new THREE.PointLight(0xbfe4ff, 0.35, 0.6);
-  glow.position.y = 0.06;
-  seal.add(glow);
   add(seal, lathe([[0, -0.036], [0.028, -0.04], [0.022, -0.052], [0.034, -0.062], [0, -0.064]]), silver);
   add(seal, lathe([[0, -0.062], [0.05, -0.064], [0.058, -0.074], [0.058, -0.096], [0.053, -0.1], [0, -0.1]]), ice);
   vertical(add(seal, new THREE.TorusGeometry(0.057, 0.0028, 12, 64), silver, 0, -0.072));
